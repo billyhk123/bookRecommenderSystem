@@ -1,0 +1,99 @@
+<!-- templates/select.html -->
+{% extends 'base.html' %}
+
+{% block title_header %}Tell Us Something About You{% endblock %}
+
+{% block content %}
+<div class="card">
+  <header class="card-header has-background-primary">
+    <p class="card-header-title has-text-white">
+      <i class="fas fa-user-circle mr-2"></i>Tell Us Something About You
+    </p>
+  </header>
+  
+  <div class="card-content">
+    <form method="post" action="{{ url_for('main.select_genres_age') }}">
+      <!-- Age selection -->
+      <div class="field">
+        <label class="label">Your Age</label>
+        <div class="control">
+          <div class="select is-fullwidth is-medium">
+            <select name="user_age" required>
+              <option value="" disabled selected>Select your age</option>
+              {% for age in range(5, 91) %}
+                <option value="{{ age }}">{{ age }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <p class="help">We use this to tailor book recommendations for you</p>
+      </div>
+
+      <!-- Genre selection -->
+      <div class="field mt-5">
+        <label class="label">Favorite Genres</label>
+        <p class="subtitle is-6 mb-3">Select at least one genre you're interested in (Up to 3 genres)</p>
+        
+        <div class="columns is-multiline">
+          {% for genre in genres %}
+          <div class="column is-one-third-tablet is-one-quarter-desktop">
+            <label class="checkbox">
+              <div class="box p-3 has-background-light">
+                <input type="checkbox" name="user_genres" value="{{ genre.name }}" class="genre-checkbox" onclick="limitGenreSelection(this)">
+                <span class="ml-2">{{ genre.display_name }}</span>
+              </div>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Form buttons -->
+      <div class="field is-grouped is-grouped-centered mt-5">
+        <div class="control">
+          <button type="submit" class="button is-primary is-medium">
+            <i class="fas fa-check-circle mr-2"></i>Submit
+          </button>
+        </div>
+        <div class="control">
+          <a href="{{ url_for('main.preference_elicitation') }}" class="button is-light is-medium">
+            <i class="fas fa-times-circle mr-2"></i>Cancel
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function limitGenreSelection(checkbox) {
+    const checkboxes = document.querySelectorAll('.genre-checkbox');
+    const checkedCount = document.querySelectorAll('.genre-checkbox:checked').length;
+    
+    // If more than 3 are checked, uncheck the current one
+    if (checkedCount > 3) {
+      checkbox.checked = false;
+      alert('You can select up to 3 genres only.');
+    }
+  }
+  
+  // Form validation
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    
+    form.addEventListener('submit', function(event) {
+      const checkedGenres = document.querySelectorAll('.genre-checkbox:checked');
+      
+      if (checkedGenres.length === 0) {
+        event.preventDefault();
+        alert('Please select at least one genre.');
+      } else if (checkedGenres.length > 3) {
+        event.preventDefault();
+        alert('You can select up to 3 genres only.');
+      }
+    });
+  });
+</script>
+{% endblock %}

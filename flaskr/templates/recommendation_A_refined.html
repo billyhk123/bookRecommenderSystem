@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title_header %}Book Recommender A{% endblock %}
+
+{% block content %}
+<div class="columns">
+  <!-- User preferences sidebar -->
+  <div class="column is-one-quarter">
+    <div class="card">
+      <header class="card-header has-background-primary">
+        <p class="card-header-title has-text-white">
+          <i class="fas fa-user-circle mr-2"></i>Your Preferences
+        </p>
+      </header>
+      <div class="card-content">
+        <div class="content">
+          <p><strong>Age:</strong> {{ user_age }}</p>
+          <p><strong>Favorite Genres:</strong></p>
+          
+          <div class="tags">
+            {% for genre in user_genres %}
+              <span class="tag is-primary is-light">
+                <i class="fas fa-tag mr-1"></i>{{ genre }}
+              </span>
+            {% endfor %}
+          </div>
+          
+          <a href="{{ url_for('main.clear_preferences') }}" class="button is-primary is-outlined is-fullwidth mt-4">
+            <i class="fas fa-edit mr-1"></i>Change Preferences
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Book recommendations -->
+  <div class="column">
+    <div class="card">
+      <header class="card-header has-background-primary">
+        <p class="card-header-title has-text-white">
+          <i class="fas fa-book mr-2"></i>Your Personalized Recommendations
+        </p>
+      </header>
+      <div class="card-content">
+        {% if recommended_books %}
+          <div class="notification is-info is-light mb-4">
+            <i class="fas fa-info-circle mr-2"></i>
+            Based on your previous ratings, we've refined our recommendations.<br>
+            <strong>These books are tailored to your preferences from our collaborative filtering algorithm.</strong>
+          </div>
+          
+          <div class="columns is-multiline">
+            {% for book in recommended_books %}
+              <div class="column is-one-third-tablet is-one-quarter-desktop">
+                <div class="card book-card">
+                  <!-- Book cover image -->
+                  <div class="card-image has-text-centered">
+                    {% if book['Image-URL-M'] %}
+                      <img src="{{ book['Image-URL-M'] }}" alt="{{ book['Book-Title'] }}"
+                           onerror="this.onerror=null; this.src='https://placehold.co/200x250/e9ecef/495057?text=Book+{{ book.ISBN }}';">
+                    {% else %}
+                      <div class="has-text-grey my-4">
+                        <i class="fas fa-book fa-4x"></i>
+                      </div>
+                    {% endif %}
+                  </div>
+                  
+                  <!-- Book details -->
+                  <div class="card-content">
+                    <p class="title is-5 has-text-weight-bold is-size-6 has-text-centered">
+                      {{ book['Book-Title'] }}
+                    </p>
+                    <p class="subtitle is-6 has-text-centered">
+                      <i class="fas fa-user-edit mr-1 has-text-grey"></i>
+                      {{ book['Book-Author'] }}
+                    </p>
+                    
+                    <!-- Book metadata (detailed) -->
+                    <div class="content is-small mt-3">
+                      <table class="table is-narrow is-fullwidth">
+                        <tbody>
+                          <tr>
+                            <td><strong>ISBN:</strong></td>
+                            <td>{{ book.itemId }}</td>
+                          </tr>
+                          {% if book.recommendation_reason %}
+                          <tr>
+                            <td colspan="2" class="has-text-info is-size-7">
+                              <i class="fas fa-lightbulb mr-1"></i>
+                              {{ book.recommendation_reason }}
+                            </td>
+                          </tr>
+                          {% endif %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          
+          <div class="has-text-centered mt-5">
+            <button id="nextButton" class="button is-link is-medium" onclick="document.getElementById('questionnaireModal').classList.add('is-active');">Proceed to Questionnaire</button>
+            <p class="help mt-2">Continue to provide feedback on our recommendations</p>
+          </div>
+          
+        {% else %}
+          <!-- No recommendations message -->
+          <div class="has-text-centered py-6">
+            <i class="fas fa-exclamation-circle fa-3x has-text-grey mb-3"></i>
+            <p class="is-size-4 has-text-weight-light">No recommendations available.</p>
+            <p class="mt-4">
+              Please rate some books to get personalized recommendations.
+            </p>
+            <div class="mt-4">
+              <a href="{{ url_for('main.preference_elicitation') }}" class="button is-primary">
+                <i class="fas fa-book mr-2"></i>Go to Book Rating
+              </a>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Questionnaire modal -->
+<div class="modal" id="questionnaireModal">
+  <div class="modal-background"></div>
+  <div class="modal-card">
+    <header class="modal-card-head has-background-primary">
+      <p class="modal-card-title has-text-white">Complete the Questionnaire</p>
+    </header>
+    <section class="modal-card-body">
+      <div class="content">
+        <p class="is-size-5">Thank you for completing the first round of recommendations!</p>
+        <p>Please take a moment to complete our questionnaire about your experience.</p>
+        <p>After completing the questionnaire, please proceed to Book Recommender B.</p>
+      </div>
+    </section>
+    <footer class="modal-card-foot">
+      <button class="button is-success is-fullwidth" id="openQuestionnaireBtn">Open Questionnaire</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log("DOM loaded, setting up event listeners");
+    
+    // Modal element
+    const modal = document.getElementById('questionnaireModal');
+    console.log("Modal element:", modal);
+    
+    // Next button to show questionnaire
+    const nextButton = document.getElementById('nextButton');
+    console.log("Next button:", nextButton);
+    
+    if (nextButton) {
+      console.log("Adding click event listener to next button");
+      nextButton.addEventListener('click', function() {
+        console.log("Next button clicked, showing modal");
+        modal.classList.add('is-active');
+      });
+    }
+    
+    // Handle open questionnaire button
+    const openQuestionnaireBtn = document.getElementById('openQuestionnaireBtn');
+    console.log("Open questionnaire button:", openQuestionnaireBtn);
+    
+    if (openQuestionnaireBtn) {
+      console.log("Adding click event listener to open questionnaire button");
+      openQuestionnaireBtn.addEventListener('click', function() {
+        console.log("Open questionnaire button clicked");
+        // Open questionnaire in new tab
+        window.open('{{ questionnaire_url }}', '_blank');
+        
+        // Redirect to weighting_toggle_B page instead of recommendations_B
+        window.location.href = '{{ url_for("main.weighting_toggle_B") }}';
+      });
+    }
+  });
+</script>
+{% endblock %}
+

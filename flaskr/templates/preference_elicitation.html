@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title_header %}Preference Elicitation{% endblock %}
+
+{% block content %}
+<div class="columns">
+  <!-- User preferences sidebar -->
+  <div class="column is-one-quarter">
+    <div class="card">
+      <header class="card-header has-background-primary">
+        <p class="card-header-title has-text-white">
+          <i class="fas fa-user-circle mr-2"></i>Your Preferences
+        </p>
+      </header>
+      <div class="card-content">
+        <div class="content">
+          <p><strong>Age:</strong> {{ user_age }}</p>
+          <p><strong>Favorite Genres:</strong></p>
+          
+          <div class="tags">
+            {% for genre in user_genres %}
+              <span class="tag is-primary is-light">
+                <i class="fas fa-tag mr-1"></i>{{ genre }}
+              </span>
+            {% endfor %}
+          </div>
+          
+          <a href="{{ url_for('main.clear_preferences') }}" class="button is-primary is-outlined is-fullwidth mt-4">
+            <i class="fas fa-edit mr-1"></i>Change Preferences
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Book recommendations -->
+  <div class="column">
+    <div class="card">
+      <header class="card-header has-background-primary">
+        <p class="card-header-title has-text-white">
+          <i class="fas fa-book mr-2"></i>Preference Elicitation
+        </p>
+      </header>
+      <div class="card-content">
+        {% if recommended_books %}
+          <div class="notification is-info is-light mb-4">
+            <i class="fas fa-info-circle mr-2"></i>
+            Showing books customized for your age group ({{ user_age }}) and filtered by your favorite genres.<br>
+            <strong>Please rate books that you have read for your personalized recommendations.</strong>
+          </div>
+          
+          <form action="{{ url_for('main.preference_elicitation') }}" method="post" id="ratingsForm">
+          <div class="columns is-multiline">
+            {% for book in recommended_books %}
+              <div class="column is-one-third-tablet is-one-quarter-desktop">
+                <div class="card book-card">
+                  <!-- Book cover image -->
+                  <div class="card-image has-text-centered">
+                    {% if book['Image-URL-M'] %}
+                      <img src="{{ book['Image-URL-M'] }}" alt="{{ book['Book-Title'] }}"
+                           onerror="this.onerror=null; this.src='https://placehold.co/200x250/e9ecef/495057?text=Book+{{ book.ISBN }}';">
+                    {% else %}
+                      <div class="has-text-grey my-4">
+                        <i class="fas fa-book fa-4x"></i>
+                      </div>
+                    {% endif %}
+                  </div>
+                  
+                  <!-- Book details -->
+                  <div class="card-content">
+                    <p class="title is-5 has-text-weight-bold is-size-6 has-text-centered">
+                      {{ book['Book-Title'] }}
+                    </p>
+                    <p class="subtitle is-6 has-text-centered">
+                      <i class="fas fa-user-edit mr-1 has-text-grey"></i>
+                      {{ book['Book-Author'] }}
+                    </p>
+                    
+                    <!-- Book metadata (detailed) -->
+                    <div class="content is-small mt-3">
+                      <table class="table is-narrow is-fullwidth">
+                        <tbody>
+                          <tr>
+                            <td><strong>ISBN:</strong></td>
+                            <td>{{ book.ISBN }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <!-- Rating select -->
+                    <div class="field is-grouped is-grouped-centered mt-3">
+                      <div class="control">
+                        <div class="select is-small">
+                          <select name="rating[{{ book.ISBN }}]" class="book-rating" data-isbn="{{ book.ISBN }}">
+                            <option value="" disabled selected>Rate</option>
+                            {% for i in range(1, 11) %}
+                              <option value="{{ i }}">{{ i }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="has-text-centered mt-5">
+            <button type="submit" id="submitButton" class="button is-link is-medium">Submit Ratings</button>
+            <p class="help mt-2">Only submit ratings for books you've read</p>
+          </div>
+          </form>
+        {% else %}
+          <!-- No recommendations message -->
+          <div class="has-text-centered py-6">
+            <i class="fas fa-exclamation-circle fa-3x has-text-grey mb-3"></i>
+            <p class="is-size-4 has-text-weight-light">No recommendations available for this group.</p>
+            <p class="mt-4">
+              Try changing your age group or favorite genres to get personalized recommendations.
+            </p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- JavaScript for checking ratings has been removed -->
+{% endblock %}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}RRRR Preference Elicitation{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        /* Card styles */
+        .card {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s;
+        }
+        .card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+        }
+        .card-footer { margin-top: auto; }
+        
+        /* Book card styles */
+        .book-card .card-image { 
+            padding: 1rem; 
+            background: #f5f5f5; 
+        }
+        .book-card img { object-fit: cover; }
+        
+        /* Rating styles */
+        .checked { color: #ffdd57; }
+        
+        /* Layout improvements */
+        .navbar-brand .navbar-item { font-weight: bold; }
+        .footer { 
+            margin-top: 3rem; 
+            padding: 2rem 1.5rem; 
+        }
+        .container.is-max-widescreen { max-width: 1200px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar is-link" role="navigation" aria-label="main navigation">
+            <div class="container">
+                <div class="navbar-brand">
+                    <span class="navbar-item">
+                        <i class="fas fa-book mr-2"></i>
+                        <span class="is-size-4">Project RRRR{% if request.endpoint in ['main.recommendations', 'main.recommendations_A_refined'] %} - Book Recommender A{% elif request.endpoint in ['main.weighting_toggle_B', 'main.recommendations_B', 'main.recommendations_B_refined'] %} - Book Recommender B{% endif %}</span>
+                    </span>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main content -->
+        <section class="section">
+            <div class="container">
+                <h1 class="title is-2">{% block title_header %}{% endblock %}</h1>
+                
+                {% for message in get_flashed_messages() %}
+                    <div class="notification is-info is-light">
+                        <button class="delete"></button>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="footer has-background-light">
+            <div class="container">
+                <div class="content has-text-centered">
+                    {# Remove the footer copyright #}
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Handle notification close buttons
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.notification .delete').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    btn.parentNode.remove();
+                });
+            });
+        });
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

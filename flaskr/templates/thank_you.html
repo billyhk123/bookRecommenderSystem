@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title_header %}Thank You!{% endblock %}
+
+{% block content %}
+<div class="card">
+  <header class="card-header has-background-primary">
+    <p class="card-header-title has-text-white">
+      <i class="fas fa-check-circle mr-2"></i>Recommendation Journey Complete
+    </p>
+  </header>
+  
+  <div class="card-content">
+    <div class="content has-text-centered">
+      <div class="mb-5 mt-3">
+        <span class="icon is-large">
+          <i class="fas fa-check-circle has-text-success" style="font-size: 5rem;"></i>
+        </span>
+      </div>
+      
+      <h1 class="title is-3 mb-4">Thank You!</h1>
+      
+      <p class="subtitle is-5 mb-5">Your journey through our book recommendation systems is complete!</p>
+      
+      <p class="is-size-5 mb-6">We appreciate your participation and ratings. Your feedback helps us improve our recommendation algorithms.</p>
+      
+      <div class="box has-background-light my-5">
+        <h3 class="title is-4 has-text-primary-dark mb-4">Your Profile</h3>
+        
+        <div class="columns is-centered">
+          <div class="column is-narrow">
+            <div class="field">
+              <label class="label"><i class="fas fa-user-circle mr-2"></i>Age:</label>
+              <p class="is-size-5">{{ user_age }}</p>
+            </div>
+          </div>
+          
+          <div class="column is-narrow">
+            <div class="field">
+              <label class="label"><i class="fas fa-book mr-2"></i>Preferred Genres:</label>
+              <div class="tags is-centered">
+                {% for genre in user_genres %}
+                  <span class="tag is-primary is-medium">{{ genre }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="mt-6">
+        <a href="{{ url_for('main.clear_preferences') }}" class="button is-primary is-medium">
+          <span class="icon">
+            <i class="fas fa-undo"></i>
+          </span>
+          <span>Start Over with New Preferences</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 

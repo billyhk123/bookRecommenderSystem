@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+
+{% block title_header %}Book Recommender B{% endblock %}
+
+{% block content %}
+<div class="columns">
+  <!-- User preferences sidebar -->
+  <div class="column is-one-quarter">
+    <div class="card">
+      <header class="card-header has-background-primary">
+        <p class="card-header-title has-text-white">
+          <i class="fas fa-user-circle mr-2"></i>Your Preferences
+        </p>
+      </header>
+      <div class="card-content">
+        <div class="content">
+          <p><strong>Age:</strong> {{ user_age }}</p>
+          <p><strong>Favorite Genres:</strong></p>
+          
+          <div class="tags">
+            {% for genre in user_genres %}
+              <span class="tag is-primary is-light">
+                <i class="fas fa-tag mr-1"></i>{{ genre }}
+              </span>
+            {% endfor %}
+          </div>
+          
+          <a href="{{ url_for('main.clear_preferences') }}" class="button is-primary is-outlined is-fullwidth mt-4">
+            <i class="fas fa-edit mr-1"></i>Change Preferences
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Book recommendations container -->
+  <div class="column">
+    <!-- Loading overlay that will appear when form is submitted -->
+    <div id="loadingOverlay" class="has-text-centered" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255,255,255,0.9); z-index: 9999; padding-top: 20%;">
+      <div class="box" style="display: inline-block; padding: 2rem; max-width: 90%; width: 500px;">
+        <h3 class="title is-4 mb-4">Please Wait</h3>
+        <p class="mb-4">The recommendation algorithm is processing your ratings. This may take a few moments.</p>
+        <progress class="progress is-primary" max="100"></progress>
+      </div>
+    </div>
+    
+    <form action="{{ url_for('main.recommendations_B') }}" method="post" id="ratingsForm">
+      
+      <!-- KNN-based recommendations section -->
+      <div class="card mb-5">
+        <header class="card-header has-background-primary">
+          <p class="card-header-title has-text-white">
+            <i class="fas fa-users mr-2"></i>Books Enjoyed by Readers Like you
+          </p>
+        </header>
+        <div class="card-content">
+          {% if knn_recommendations %}
+            <div class="notification is-info is-light mb-4">
+              <i class="fas fa-info-circle mr-2"></i>
+              <strong>These recommendations are based on what similar users have enjoyed.</strong><br>
+              Books that people with similar tastes to you have rated highly.
+            </div>
+            
+            <div class="columns is-multiline">
+              {% for book in knn_recommendations %}
+                <div class="column is-one-third-tablet is-one-quarter-desktop">
+                  <div class="card book-card">
+                    <!-- Book cover image -->
+                    <div class="card-image has-text-centered">
+                      {% if book['Image-URL-M'] %}
+                        <img src="{{ book['Image-URL-M'] }}" alt="{{ book['Book-Title'] }}"
+                             onerror="this.onerror=null; this.src='https://placehold.co/200x250/e9ecef/495057?text=Book+{{ book.ISBN }}';">
+                      {% else %}
+                        <div class="has-text-grey my-4">
+                          <i class="fas fa-book fa-4x"></i>
+                        </div>
+                      {% endif %}
+                    </div>
+                    
+                    <!-- Book details -->
+                    <div class="card-content">
+                      <p class="title is-5 has-text-weight-bold is-size-6 has-text-centered">
+                        {{ book['Book-Title'] }}
+                      </p>
+                      <p class="subtitle is-6 has-text-centered">
+                        <i class="fas fa-user-edit mr-1 has-text-grey"></i>
+                        {{ book['Book-Author'] }}
+                      </p>
+                      
+                      <!-- Book metadata (detailed) -->
+                      <div class="content is-small mt-3">
+                        <table class="table is-narrow is-fullwidth">
+                          <tbody>
+                            <tr>
+                              <td><strong>ISBN:</strong></td>
+                              <td>{{ book.itemId }}</td>
+                            </tr>
+                            {% if book.recommendation_reason %}
+                            <tr>
+                              <td colspan="2" class="has-text-info is-size-7">
+                                <i class="fas fa-lightbulb mr-1"></i>
+                                {{ book.recommendation_reason }}
+                              </td>
+                            </tr>
+                            {% endif %}
+                          </tbody>
+                        </table>
+                      </div>
+                      
+                      <!-- Rating select -->
+                      <div class="field is-grouped is-grouped-centered mt-3">
+                        <div class="control">
+                          <div class="select is-small">
+                            <select name="rating[{{ book.itemId }}]" class="book-rating" data-isbn="{{ book.itemId }}">
+                              <option value="" disabled selected>Rate</option>
+                              {% for i in range(1, 11) %}
+                                <option value="{{ i }}">{{ i }}</option>
+                              {% endfor %}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="notification is-warning is-light">
+              <i class="fas fa-exclamation-triangle mr-2"></i>
+              No Books Enjoyed by Readers Like you available.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- TFIDF-based recommendations section -->
+      <div class="card mb-5">
+        <header class="card-header has-background-success">
+          <p class="card-header-title has-text-white">
+            <i class="fas fa-book-open mr-2"></i>Books Similar to Your Favorites
+          </p>
+        </header>
+        <div class="card-content">
+          {% if tfidf_recommendations %}
+            <div class="notification is-success is-light mb-4">
+              <i class="fas fa-info-circle mr-2"></i>
+              <strong>These recommendations are based on the content of books you've enjoyed.</strong><br>
+              Books with similar themes, writing styles, and topics to your favorites.
+            </div>
+            
+            <div class="columns is-multiline">
+              {% for book in tfidf_recommendations %}
+                <div class="column is-one-third-tablet is-one-quarter-desktop">
+                  <div class="card book-card">
+                    <!-- Book cover image -->
+                    <div class="card-image has-text-centered">
+                      {% if book['Image-URL-M'] %}
+                        <img src="{{ book['Image-URL-M'] }}" alt="{{ book['Book-Title'] }}"
+                             onerror="this.onerror=null; this.src='https://placehold.co/200x250/e9ecef/495057?text=Book+{{ book.ISBN }}';">
+                      {% else %}
+                        <div class="has-text-grey my-4">
+                          <i class="fas fa-book fa-4x"></i>
+                        </div>
+                      {% endif %}
+                    </div>
+                    
+                    <!-- Book details -->
+                    <div class="card-content">
+                      <p class="title is-5 has-text-weight-bold is-size-6 has-text-centered">
+                        {{ book['Book-Title'] }}
+                      </p>
+                      <p class="subtitle is-6 has-text-centered">
+                        <i class="fas fa-user-edit mr-1 has-text-grey"></i>
+                        {{ book['Book-Author'] }}
+                      </p>
+                      
+                      <!-- Book metadata (detailed) -->
+                      <div class="content is-small mt-3">
+                        <table class="table is-narrow is-fullwidth">
+                          <tbody>
+                            <tr>
+                              <td><strong>ISBN:</strong></td>
+                              <td>{{ book.itemId }}</td>
+                            </tr>
+                            {% if book.recommendation_reason %}
+                            <tr>
+                              <td colspan="2" class="has-text-info is-size-7">
+                                <i class="fas fa-lightbulb mr-1"></i>
+                                {{ book.recommendation_reason }}
+                              </td>
+                            </tr>
+                            {% endif %}
+                          </tbody>
+                        </table>
+                      </div>
+                      
+                      <!-- Rating select -->
+                      <div class="field is-grouped is-grouped-centered mt-3">
+                        <div class="control">
+                          <div class="select is-small">
+                            <select name="rating[{{ book.itemId }}]" class="book-rating" data-isbn="{{ book.itemId }}">
+                              <option value="" disabled selected>Rate</option>
+                              {% for i in range(1, 11) %}
+                                <option value="{{ i }}">{{ i }}</option>
+                              {% endfor %}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="notification is-warning is-light">
+              <i class="fas fa-exclamation-triangle mr-2"></i>
+              No Books Similar to Your Favorites available.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- Submit button (if either type of recommendations exists) -->
+      {% if knn_recommendations or tfidf_recommendations %}
+        <div class="has-text-centered mt-5">
+          <button type="submit" id="submitButton" class="button is-link is-medium">
+            {% if has_submitted_ratings %}
+              Next
+            {% else %}
+              Submit Ratings
+            {% endif %}
+          </button>
+          <p class="help mt-2">Rating books helps refine your future recommendations</p>
+        </div>
+      {% else %}
+        <!-- No recommendations message -->
+        <div class="card">
+          <div class="card-content">
+            <div class="has-text-centered py-6">
+              <i class="fas fa-exclamation-circle fa-3x has-text-grey mb-3"></i>
+              <p class="is-size-4 has-text-weight-light">No recommendations available.</p>
+              <p class="mt-4">
+                Please rate some books to get personalized recommendations.
+              </p>
+              <div class="mt-4">
+                <a href="{{ url_for('main.preference_elicitation') }}" class="button is-primary">
+                  <i class="fas fa-book mr-2"></i>Go to Book Rating
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+      
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Add form submission event to show loading overlay
+    document.getElementById('ratingsForm').addEventListener('submit', function() {
+      document.getElementById('loadingOverlay').style.display = 'block';
+      document.getElementById('submitButton').disabled = true;
+      document.getElementById('submitButton').classList.add('is-loading');
+    });
+  });
+</script>
+{% endblock %}
+

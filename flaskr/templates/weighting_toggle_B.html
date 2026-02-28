@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title_header %}Customize Your Recommendations{% endblock %}
+
+{% block content %}
+<div class="card">
+  <header class="card-header has-background-primary">
+    <p class="card-header-title has-text-white">
+      <i class="fas fa-sliders-h mr-2"></i>Personalize Your Experience
+    </p>
+  </header>
+  
+  <div class="card-content">
+    <div class="content">
+      <p class="is-size-5 has-text-centered mb-5">
+        Adjust these sliders to customize how we recommend books to you.
+      </p>
+      
+      <!-- Loading overlay that will appear when form is submitted -->
+      <div id="loadingOverlay" class="has-text-centered" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255,255,255,0.9); z-index: 9999; padding-top: 20%;">
+        <div class="box" style="display: inline-block; padding: 2rem; max-width: 90%; width: 500px;">
+          <h3 class="title is-4 mb-4">Please Wait</h3>
+          <p class="mb-4">The recommendation algorithm is processing your preferences. This may take a few moments.</p>
+          <progress class="progress is-primary" max="100"></progress>
+        </div>
+      </div>
+      
+      <form method="post" action="{{ url_for('main.weighting_toggle_B') }}" id="weightingForm">
+        <!-- Item-based slider (Content-based) -->
+        <div class="field mb-6">
+          <label class="label">
+            <i class="fas fa-book mr-2"></i>
+            How much do you want to discover books similar to your favorites?
+          </label>
+          
+          <div class="columns is-mobile is-vcentered">
+            <div class="column is-narrow" style="width: 60px;">
+              <span class="tag is-light">Low</span>
+            </div>
+            
+            <div class="column" style="padding-left: 0; padding-right: 0;">
+              <input type="range" name="item_weight" min="1" max="100" value="{% if item_weight %}{{ item_weight }}{% else %}50{% endif %}" 
+                     class="slider is-fullwidth is-primary" id="itemSlider" 
+                     oninput="updateItemValue(this.value)" style="width: 100%; height: 15px;">
+            </div>
+            
+            <div class="column is-narrow" style="width: 60px;">
+              <span class="tag is-primary" id="itemValue">{% if item_weight %}{{ item_weight }}{% else %}50{% endif %}</span>
+            </div>
+          </div>
+          
+          <p class="help">
+            Higher values will recommend books with similar themes, genres, and content to those you've enjoyed.
+          </p>
+        </div>
+        
+        <!-- User-based slider (Collaborative filtering) -->
+        <div class="field mb-6">
+          <label class="label">
+            <i class="fas fa-users mr-2"></i>
+            How much do you want to explore books enjoyed by readers like you?
+          </label>
+          
+          <div class="columns is-mobile is-vcentered">
+            <div class="column is-narrow" style="width: 60px;">
+              <span class="tag is-light">Low</span>
+            </div>
+            
+            <div class="column" style="padding-left: 0; padding-right: 0;">
+              <input type="range" name="user_weight" min="1" max="100" value="{% if user_weight %}{{ user_weight }}{% else %}50{% endif %}" 
+                     class="slider is-fullwidth is-info" id="userSlider" 
+                     oninput="updateUserValue(this.value)" style="width: 100%; height: 15px;">
+            </div>
+            
+            <div class="column is-narrow" style="width: 60px;">
+              <span class="tag is-info" id="userValue">{% if user_weight %}{{ user_weight }}{% else %}50{% endif %}</span>
+            </div>
+          </div>
+          
+          <p class="help">
+            Higher values will recommend books that people with similar tastes to you have enjoyed.
+          </p>
+        </div>
+        
+        <!-- Visual representation of balance -->
+        <div class="box has-text-centered p-5 mb-5">
+          <p class="is-size-6 mb-3">Your current recommendation balance:</p>
+          <div style="background-color: #f0f0f0; border-radius: 5px; height: 30px; margin-bottom: 0.5rem; overflow: hidden; position: relative;">
+            <div id="balance-container" style="display: flex; width: 100%; height: 100%;">
+              <div id="itemCol" style="background-color: #00d1b2; height: 100%; width: 50%; transition: width 0.3s ease;"></div>
+              <div id="userCol" style="background-color: #3e8ed0; height: 100%; width: 50%; transition: width 0.3s ease;"></div>
+            </div>
+          </div>
+          <div class="columns is-mobile mt-1">
+            <div class="column has-text-left">
+              <span class="tag is-primary is-medium"><i class="fas fa-book mr-2"></i>Similar Books</span>
+            </div>
+            <div class="column has-text-right">
+              <span class="tag is-info is-medium"><i class="fas fa-users mr-2"></i>Similar Readers</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Submit button -->
+        <div class="field is-grouped is-grouped-centered mt-5">
+          <div class="control">
+            <button type="submit" class="button is-primary is-medium" id="saveButton">
+              <i class="fas fa-save mr-2"></i>Save Preferences
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  /* Custom slider styles */
+  .slider {
+    -webkit-appearance: none;
+    height: 15px;
+    border-radius: 8px;
+    outline: none;
+    opacity: 0.85;
+    transition: opacity 0.2s;
+    background: #e0e0e0;
+  }
+  
+  .slider:hover {
+    opacity: 1;
+  }
+  
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  
+  .slider.is-primary::-webkit-slider-thumb {
+    background: #00d1b2;
+  }
+  
+  .slider.is-info::-webkit-slider-thumb {
+    background: #3e8ed0;
+  }
+  
+  .slider.is-primary {
+    background: linear-gradient(to right, #DDFFF9, #00d1b2);
+  }
+  
+  .slider.is-info {
+    background: linear-gradient(to right, #E1F0FF, #3e8ed0);
+  }
+</style>
+
+<script>
+  // Initialize values
+  document.addEventListener('DOMContentLoaded', function() {
+    // Get values from the sliders directly as fallback in case template values are undefined
+    let initialItemWeight = document.getElementById('itemSlider').value;
+    let initialUserWeight = document.getElementById('userSlider').value;
+    
+    // Ensure we have valid numbers (use 50 as default if NaN)
+    initialItemWeight = isNaN(parseInt(initialItemWeight)) ? 50 : parseInt(initialItemWeight);
+    initialUserWeight = isNaN(parseInt(initialUserWeight)) ? 50 : parseInt(initialUserWeight);
+    
+    console.log("Initial weights:", initialItemWeight, initialUserWeight);
+    
+    // Update displayed values
+    document.getElementById('itemValue').textContent = initialItemWeight;
+    document.getElementById('userValue').textContent = initialUserWeight;
+    
+    // Set the slider values (in case they were defaulted)
+    document.getElementById('itemSlider').value = initialItemWeight;
+    document.getElementById('userSlider').value = initialUserWeight;
+    
+    // Update the balance visualization
+    updateVisualBalance();
+    
+    // Add direct event listeners to sliders
+    document.getElementById('itemSlider').addEventListener('input', function() {
+      updateItemValue(this.value);
+      updateVisualBalance();
+    });
+    
+    document.getElementById('userSlider').addEventListener('input', function() {
+      updateUserValue(this.value);
+      updateVisualBalance();
+    });
+    
+    // Add form submission event to show loading overlay
+    document.getElementById('weightingForm').addEventListener('submit', function() {
+      document.getElementById('loadingOverlay').style.display = 'block';
+      document.getElementById('saveButton').disabled = true;
+      document.getElementById('saveButton').classList.add('is-loading');
+    });
+  });
+  
+  // Update item-based value display
+  function updateItemValue(val) {
+    document.getElementById('itemValue').textContent = val;
+    console.log("Item value updated:", val);
+  }
+  
+  // Update user-based value display
+  function updateUserValue(val) {
+    document.getElementById('userValue').textContent = val;
+    console.log("User value updated:", val);
+  }
+  
+  // Update the visual balance bar
+  function updateVisualBalance() {
+    const itemVal = parseInt(document.getElementById('itemSlider').value) || 50;
+    const userVal = parseInt(document.getElementById('userSlider').value) || 50;
+    
+    console.log("Updating balance bar with:", itemVal, userVal);
+    
+    // Calculate the ratio for the visual bar (normalized to 100%)
+    const total = itemVal + userVal;
+    const itemPercent = (itemVal / total) * 100;
+    const userPercent = (userVal / total) * 100;
+    
+    console.log("Calculated percentages:", itemPercent, userPercent);
+    
+    // Update the column widths with requestAnimationFrame for smooth rendering
+    requestAnimationFrame(() => {
+      const itemCol = document.getElementById('itemCol');
+      const userCol = document.getElementById('userCol');
+      
+      if (itemCol && userCol) {
+        itemCol.style.width = itemPercent + '%';
+        userCol.style.width = userPercent + '%';
+        console.log("Balance bar updated");
+      } else {
+        console.error("Could not find balance bar elements");
+      }
+    });
+  }
+</script>
+{% endblock %} 
